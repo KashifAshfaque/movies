@@ -46,7 +46,7 @@ def load_model():
     global movie_list, similarity, movie_meta
     
     # Hugging Face repository ka naam yahan daalein
-    repo_id = "YOUR_USERNAME/movie-recommendation-model"
+    repo_id = "https://huggingface.co/Kasif91234/movie/tree/main"
     
     # Vercel par /tmp folder writable hota hai, isliye cache wahan set karein
     os.environ["HF_HOME"] = "/tmp"
