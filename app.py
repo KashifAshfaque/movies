@@ -297,7 +297,14 @@ def recommend_route():
 #     app.run(debug=False)
 
 # ✅ model ko module level pe load karo, taaki `python app.py` aur `flask run` dono me chale
-load_model()
+# Purana code:
+# load_model()
+
+# Naya code:
+try:
+    load_model()
+except Exception as e:
+    print(f"CRITICAL ERROR LOADING MODEL: {e}")()
 
 if __name__ == "__main__":
     if TMDB_API_KEY:
