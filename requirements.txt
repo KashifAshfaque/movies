@@ -6,3 +6,4 @@ nltk
 requests
 python-dotenv
 huggingface-hub
+hf_transfer

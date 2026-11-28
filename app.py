@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from flask import Flask, render_template, request, jsonify
 from dotenv import load_dotenv
 
+os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "1" 
 load_dotenv()  # .env file se TMDB_API_KEY load karega agar present ho
 
 app = Flask(__name__)
@@ -42,38 +43,35 @@ import os
 import pickle
 from huggingface_hub import hf_hub_download
 
+
 def load_model():
     global movie_list, similarity, movie_meta
     
-    # Hugging Face repository ka naam yahan daalein
-    repo_id = "Kasif91234/movie"
-
+    repo_id = "KashifAshfaque/movie" # Aapka HF repo id
     
-    # Vercel par /tmp folder writable hota hai, isliye cache wahan set karein
+    # Vercel se token uthayega
+    hf_token = os.getenv("HF_TOKEN") 
+    
     os.environ["HF_HOME"] = "/tmp"
     
     print("[startup] Downloading model files from Hugging Face...")
     try:
-        # movie_list.pkl download aur load karein
-        model_path = hf_hub_download(repo_id=repo_id, filename="movie_list.pkl", cache_dir="/tmp")
+        # Yahan token=... add karna hai
+        model_path = hf_hub_download(repo_id=repo_id, filename="movie_list.pkl", cache_dir="/tmp", token=hf_token)
         with open(model_path, "rb") as f:
             movie_list = pickle.load(f)
             
-        # similarity.pkl download aur load karein
-        sim_path = hf_hub_download(repo_id=repo_id, filename="similarity.pkl", cache_dir="/tmp")
+        sim_path = hf_hub_download(repo_id=repo_id, filename="similarity.pkl", cache_dir="/tmp", token=hf_token)
         with open(sim_path, "rb") as f:
             similarity = pickle.load(f)
             
-        # movie_meta.pkl download aur load karein
-        meta_path = hf_hub_download(repo_id=repo_id, filename="movie_meta.pkl", cache_dir="/tmp")
+        meta_path = hf_hub_download(repo_id=repo_id, filename="movie_meta.pkl", cache_dir="/tmp", token=hf_token)
         with open(meta_path, "rb") as f:
             movie_meta = pickle.load(f)
             
-        print(f"[startup] Model loaded: {len(movie_list)} movies")
+        print(f"[startup] Model loaded successfully: {len(movie_list)} movies")
     except Exception as e:
-        print(f"[startup] Error loading model: {e}")
-        raise e
-
+        print(f"[startup] CRITICAL ERROR LOADING MODEL: {e}")
 poster_cache = {}
 
 
