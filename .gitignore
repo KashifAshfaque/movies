@@ -1,0 +1,12 @@
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+model/similarity.pkl
+# Ignore all .pkl files
+*.pkl
+
+# Ignore the entire model folder (optional, but safer if it only has pkl files)
+model/
