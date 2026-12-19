@@ -64,34 +64,71 @@ def ensure_models():
 # ================= POSTERS =================
 
 def fetch_poster(movie_id):
+
     movie_id = int(movie_id)
 
     if movie_id in poster_cache:
         return poster_cache[movie_id]
 
-    if not TMDB_API_KEY:
+    api_key = os.getenv("TMDB_API_KEY", "").strip()
+
+    if not api_key:
+        print("[TMDB] API KEY MISSING")
         return FALLBACK_POSTER
 
-    try:
-        response = requests.get(
-            f"https://api.themoviedb.org/3/movie/{movie_id}",
-            params={
-                "api_key": TMDB_API_KEY,
-                "language": "en-US"
-            },
-            timeout=(3, 5)
-        )
+    url = f"https://api.themoviedb.org/3/movie/{movie_id}"
 
-        if response.status_code == 200:
-            path = response.json().get("poster_path")
+    for attempt in range(3):
 
-            if path:
-                url = f"https://image.tmdb.org/t/p/w500{path}"
-                poster_cache[movie_id] = url
-                return url
+        try:
 
-    except (requests.RequestException, ValueError) as e:
-        print(f"Poster error: {type(e).__name__}")
+            response = requests.get(
+                url,
+                params={
+                    "api_key": api_key,
+                    "language": "en-US"
+                },
+                timeout=(5, 10)
+            )
+
+            print(
+                f"[TMDB] Movie: {movie_id} "
+                f"Status: {response.status_code}"
+            )
+
+            if response.status_code == 200:
+
+                poster_path = response.json().get(
+                    "poster_path"
+                )
+
+                if poster_path:
+
+                    poster_url = (
+                        f"https://image.tmdb.org/t/p/w500"
+                        f"{poster_path}"
+                    )
+
+                    poster_cache[movie_id] = poster_url
+
+                    return poster_url
+
+                return FALLBACK_POSTER
+
+            if response.status_code in (401, 403, 404):
+
+                return FALLBACK_POSTER
+
+        except (requests.RequestException, ValueError) as e:
+
+            print(
+                f"[TMDB ERROR] {type(e).__name__}"
+            )
+
+        if attempt < 2:
+
+            import time
+            time.sleep(attempt + 1)
 
     return FALLBACK_POSTER
 
