@@ -1,0 +1,119 @@
+name: Optimize Movie Model
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install numpy huggingface_hub
+
+      - name: Download and optimize movie models
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_HUB_DISABLE_XET: "1"
+          HF_HUB_VERBOSITY: error
+        run: |
+          python - <<'PY'
+          import os
+          import pickle
+          import shutil
+
+          from pathlib import Path
+          from huggingface_hub import snapshot_download
+
+          repo = "Kasif91234/movie"
+
+          model_dir = Path("model")
+          model_dir.mkdir(exist_ok=True)
+
+          print("Downloading model files...")
+
+          snapshot = Path(snapshot_download(
+              repo_id=repo,
+              allow_patterns=[
+                  "movie_list.pkl",
+                  "movie_meta.pkl",
+                  "similarity.pkl"
+              ],
+              token=os.getenv("HF_TOKEN") or None
+          ))
+
+          for filename in [
+              "movie_list.pkl",
+              "movie_meta.pkl"
+          ]:
+              shutil.copyfile(
+                  snapshot / filename,
+                  model_dir / filename
+              )
+
+          with open(snapshot / "similarity.pkl", "rb") as f:
+              similarity = pickle.load(f)
+
+          recommendations = []
+
+          for index, distances in enumerate(similarity):
+
+              top_movies = sorted(
+                  enumerate(distances),
+                  key=lambda x: x[1],
+                  reverse=True
+              )[1:6]
+
+              recommendations.append([
+                  (int(i), float(score))
+                  for i, score in top_movies
+              ])
+
+              if (index + 1) % 500 == 0:
+                  print(f"Processed {index + 1} movies")
+
+          output = model_dir / "recommendations.pkl"
+
+          with open(output, "wb") as f:
+              pickle.dump(
+                  recommendations,
+                  f,
+                  protocol=pickle.HIGHEST_PROTOCOL
+              )
+
+          print("Optimization successful!")
+          print(f"Movies: {len(recommendations)}")
+          print(f"Optimized size: {output.stat().st_size / 1048576:.2f} MB")
+          PY
+
+      - name: Save optimized models to GitHub
+        run: |
+          BRANCH="optimized-models-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git switch -c "$BRANCH"
+
+          git add -f model/movie_list.pkl
+          git add -f model/movie_meta.pkl
+          git add -f model/recommendations.pkl
+
+          git commit -m "Add optimized movie models"
+
+          git push origin "$BRANCH"
+
+          echo "Models saved to branch: $BRANCH" >> "$GITHUB_STEP_SUMMARY"
